@@ -1,71 +1,109 @@
-use gpui::*;
-use gpui_component::*;
-
-mod app;
-mod components;
-mod config;
-mod fs;
-mod git;
-mod request;
-mod types;
-use app::{
-    App, CloseWindow, NewRequest, OpenFolder, SaveRequest, SendRequest, ToggleSidebar, ToggleTheme,
+use api_client::app::{
+    ApiClientApp, CancelRequest, CloseWindow, CopyAsCurl, FormatBody, NewRequest, OpenFolder, Quit,
+    SaveRequest, SendRequest, ToggleSidebar, ToggleSplitLayout, ToggleTheme, main_window_options,
 };
+use api_client::config::AppConfig;
+use api_client::theme::apply_theme_preference;
+use api_client::types::ThemePreference;
+use gpui_kit::*;
+
+fn open_main_window(cx: &mut App) {
+    let options = main_window_options(Some(WindowBounds::Windowed(Bounds::centered(
+        None,
+        size(px(1240.), px(800.)),
+        cx,
+    ))));
+    gpui_kit::open_window(options, cx, |window, cx| {
+        cx.new(|cx| ApiClientApp::new(window, cx))
+    })
+    .expect("Failed to open main window");
+}
 
 fn main() {
-    let app = Application::new().with_assets(gpui_component_assets::Assets);
+    let app = gpui_kit::application().with_assets(gpui_kit::assets::Assets);
+    app.on_reopen(|cx| {
+        if cx.windows().is_empty() {
+            open_main_window(cx);
+        }
+        cx.activate(true);
+    });
+    app.run(|cx| {
+        gpui_kit::init(cx);
+        cx.on_action(|_: &Quit, cx| cx.quit());
 
-    // Initialize Tokio runtime for reqwest
-    let runtime = tokio::runtime::Runtime::new().expect("Failed to create Tokio runtime");
-    let _enter = runtime.enter();
+        let config = AppConfig::load();
+        let initial_pref = ThemePreference::from_config(config.theme_mode.as_deref());
+        apply_theme_preference(initial_pref, None, cx);
 
-    app.run(move |cx| {
-        // This must be called before using any GPUI Component features.
-        gpui_component::init(cx);
-
-        // Bind keyboard shortcuts (platform-adaptive: cmd for macOS, ctrl for Windows/Linux)
+        // Bind platform-native shortcuts so Kbd displays ⌘ on macOS and Ctrl elsewhere.
+        #[cfg(target_os = "macos")]
         cx.bind_keys([
-            // Send request: Cmd/Ctrl + Enter
+            KeyBinding::new("cmd-q", Quit, None),
             KeyBinding::new("cmd-enter", SendRequest, Some("ApiClient")),
-            KeyBinding::new("ctrl-enter", SendRequest, Some("ApiClient")),
-            // Save request: Cmd/Ctrl + S
+            KeyBinding::new("escape", CancelRequest, Some("ApiClient")),
             KeyBinding::new("cmd-s", SaveRequest, Some("ApiClient")),
-            KeyBinding::new("ctrl-s", SaveRequest, Some("ApiClient")),
-            // New request: Cmd/Ctrl + N
             KeyBinding::new("cmd-n", NewRequest, Some("ApiClient")),
-            KeyBinding::new("ctrl-n", NewRequest, Some("ApiClient")),
-            // Open folder: Cmd/Ctrl + O
             KeyBinding::new("cmd-o", OpenFolder, Some("ApiClient")),
-            KeyBinding::new("ctrl-o", OpenFolder, Some("ApiClient")),
-            // Toggle sidebar: Cmd/Ctrl + B
             KeyBinding::new("cmd-b", ToggleSidebar, Some("ApiClient")),
-            KeyBinding::new("ctrl-b", ToggleSidebar, Some("ApiClient")),
-            // Toggle theme: Cmd/Ctrl + Shift + T
+            KeyBinding::new("cmd-\\", ToggleSplitLayout, Some("ApiClient")),
             KeyBinding::new("cmd-shift-t", ToggleTheme, Some("ApiClient")),
-            KeyBinding::new("ctrl-shift-t", ToggleTheme, Some("ApiClient")),
-            // Close window: Cmd/Ctrl + W
+            KeyBinding::new("cmd-shift-f", FormatBody, Some("ApiClient")),
+            KeyBinding::new("cmd-shift-c", CopyAsCurl, Some("ApiClient")),
             KeyBinding::new("cmd-w", CloseWindow, Some("ApiClient")),
+        ]);
+
+        #[cfg(not(target_os = "macos"))]
+        cx.bind_keys([
+            KeyBinding::new("ctrl-enter", SendRequest, Some("ApiClient")),
+            KeyBinding::new("escape", CancelRequest, Some("ApiClient")),
+            KeyBinding::new("ctrl-s", SaveRequest, Some("ApiClient")),
+            KeyBinding::new("ctrl-n", NewRequest, Some("ApiClient")),
+            KeyBinding::new("ctrl-o", OpenFolder, Some("ApiClient")),
+            KeyBinding::new("ctrl-b", ToggleSidebar, Some("ApiClient")),
+            KeyBinding::new("ctrl-\\", ToggleSplitLayout, Some("ApiClient")),
+            KeyBinding::new("ctrl-shift-t", ToggleTheme, Some("ApiClient")),
+            KeyBinding::new("ctrl-shift-f", FormatBody, Some("ApiClient")),
+            KeyBinding::new("ctrl-shift-c", CopyAsCurl, Some("ApiClient")),
             KeyBinding::new("ctrl-w", CloseWindow, Some("ApiClient")),
         ]);
 
-        cx.spawn(async move |cx| {
-            let options = WindowOptions {
-                titlebar: Some(TitlebarOptions {
-                    title: None,
-                    appears_transparent: true,
-                    traffic_light_position: Some(gpui::point(px(8.0), px(8.0))),
-                }),
-                focus: true,
-                ..Default::default()
-            };
-            cx.open_window(options, |window, cx| {
-                let view = cx.new(|cx| App::new(window, cx));
-                // This first level on the window, should be a Root.
-                cx.new(|cx| Root::new(view, window, cx))
-            })?;
+        #[cfg(target_os = "macos")]
+        cx.set_menus([
+            Menu {
+                name: "API Client".into(),
+                items: vec![
+                    MenuItem::action("New Request", NewRequest),
+                    MenuItem::action("Open Folder…", OpenFolder),
+                    MenuItem::action("Save Request", SaveRequest),
+                    MenuItem::separator(),
+                    MenuItem::action("Close Window", CloseWindow),
+                    MenuItem::action("Quit API Client", Quit),
+                ],
+                disabled: false,
+            },
+            Menu {
+                name: "Request".into(),
+                items: vec![
+                    MenuItem::action("Send Request", SendRequest),
+                    MenuItem::action("Cancel Request", CancelRequest),
+                    MenuItem::separator(),
+                    MenuItem::action("Format JSON Body", FormatBody),
+                    MenuItem::action("Copy as cURL", CopyAsCurl),
+                ],
+                disabled: false,
+            },
+            Menu {
+                name: "View".into(),
+                items: vec![
+                    MenuItem::action("Toggle Sidebar", ToggleSidebar),
+                    MenuItem::action("Toggle Split Orientation", ToggleSplitLayout),
+                    MenuItem::action("Toggle Theme", ToggleTheme),
+                ],
+                disabled: false,
+            },
+        ]);
 
-            Ok::<_, anyhow::Error>(())
-        })
-        .detach();
+        open_main_window(cx);
+        cx.activate(true);
     });
 }
