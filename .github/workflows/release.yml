@@ -220,14 +220,16 @@ jobs:
           mv "$BUILT_APPIMAGE" api-client-linux-x86_64.AppImage
           rm -f linuxdeploy-x86_64.AppImage
 
+      - name: Stage Linux artifacts
+        run: |
+          mkdir -p release-assets
+          cp target/debian/*.deb target/generate-rpm/*.rpm api-client-linux-x86_64.AppImage release-assets/
+
       - name: Upload Linux artifacts
         uses: actions/upload-artifact@v4
         with:
           name: linux-x86_64
-          path: |
-            target/debian/*.deb
-            target/generate-rpm/*.rpm
-            api-client-linux-x86_64.AppImage
+          path: release-assets/*
 
   publish:
     name: Publish GitHub Release
@@ -246,6 +248,7 @@ jobs:
       - name: Generate SHA256 checksums
         run: |
           cd dist
+          ls -la
           sha256sum * > SHA256SUMS.txt
 
       - name: Create GitHub Release
