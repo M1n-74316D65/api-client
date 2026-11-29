@@ -1,14 +1,15 @@
 [workspace]
 resolver = "2"
 members = [
-    ".",
     "crates/api-core",
     "crates/api-theme",
     "crates/api-request",
     "crates/api-workspace",
     "crates/api-git",
     "crates/api-command",
+    "crates/api-client",
 ]
+default-members = ["crates/api-client"]
 
 [workspace.package]
 edition = "2024"
@@ -21,7 +22,6 @@ version = "0.5.0"
 gpui-kit = { version = "0.11", features = ["tree-sitter", "tree-sitter-html", "tree-sitter-graphql", "syntect"] }
 anyhow = "1.0"
 reqwest = { version = "0.13", features = ["json", "gzip", "brotli", "deflate", "zstd", "multipart", "form", "query", "cookies", "http2", "charset"] }
-tokio = { version = "1", features = ["rt-multi-thread", "time", "net", "io-util"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 rfd = "0.18"
@@ -33,67 +33,3 @@ notify = "8"
 tempfile = "3"
 similar = "2.7"
 winresource = "0.1"
-
-[package]
-name = "api-client"
-version = "0.4.0"
-edition = "2024"
-license = "MIT"
-description = "A modern, high-performance API client built with Rust and GPUI Kit"
-authors = ["M1n-74316D65"]
-repository = "https://github.com/M1n-74316D65/api-client"
-readme = "README.md"
-keywords = ["api", "http", "client", "gpui", "rest"]
-categories = ["development-tools", "gui"]
-
-[package.metadata.deb]
-copyright = "2025, M1n-74316D65"
-license-file = "LICENSE"
-extended-description = """\
-A modern, high-performance API client built with Rust and GPUI Kit."""
-depends = "$auto"
-section = "utility"
-priority = "optional"
-assets = [
-    [
-        "target/release/api-client",
-        "usr/bin/",
-        "755",
-    ],
-    [
-        "build/linux/api-client.desktop",
-        "usr/share/applications/",
-        "644",
-    ],
-    [
-        "assets/icon.png",
-        "usr/share/icons/hicolor/512x512/apps/api-client.png",
-        "644",
-    ],
-]
-
-[package.metadata.generate-rpm]
-assets = [
-    { source = "target/release/api-client", dest = "/usr/bin/api-client", mode = "755" },
-    { source = "build/linux/api-client.desktop", dest = "/usr/share/applications/api-client.desktop", mode = "644" },
-    { source = "assets/icon.png", dest = "/usr/share/icons/hicolor/512x512/apps/api-client.png", mode = "644" },
-]
-
-[dependencies]
-gpui-kit = { version = "0.11", features = ["syntect"] }
-anyhow = "1.0"
-reqwest = { version = "0.12", features = ["json"] }
-tokio = { version = "1", features = ["rt-multi-thread", "time"] }
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-rfd = "0.18"
-dirs = "7.0"
-git2 = "0.21"
-
-[dev-dependencies]
-gpui-kit = { version = "0.11", features = ["syntect", "test-support"] }
-tempfile = "3"
-tokio = { version = "1", features = ["net", "io-util"] }
-
-[build-dependencies]
-winres = "0.1"

@@ -1,0 +1,66 @@
+[package]
+name = "api-client"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "A modern, high-performance API client built with Rust and GPUI Kit"
+authors.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+keywords = ["api", "http", "client", "gpui", "rest"]
+categories = ["development-tools", "gui"]
+
+[features]
+default = []
+gpui-fast = ["gpui-kit/gpui-fast"]
+
+[package.metadata.deb]
+copyright = "2025, M1n-74316D65"
+license-file = "../../LICENSE"
+extended-description = """\
+A modern, high-performance API client built with Rust and GPUI Kit."""
+depends = "$auto"
+section = "utility"
+priority = "optional"
+assets = [
+    [
+        "target/release/api-client",
+        "usr/bin/",
+        "755",
+    ],
+    [
+        "build/linux/api-client.desktop",
+        "usr/share/applications/",
+        "644",
+    ],
+    [
+        "assets/icon.png",
+        "usr/share/icons/hicolor/512x512/apps/api-client.png",
+        "644",
+    ],
+]
+
+[package.metadata.generate-rpm]
+assets = [
+    { source = "target/release/api-client", dest = "/usr/bin/api-client", mode = "755" },
+    { source = "build/linux/api-client.desktop", dest = "/usr/share/applications/api-client.desktop", mode = "644" },
+    { source = "assets/icon.png", dest = "/usr/share/icons/hicolor/512x512/apps/api-client.png", mode = "644" },
+]
+
+[dependencies]
+api-core = { path = "../api-core" }
+api-theme = { path = "../api-theme" }
+api-request = { path = "../api-request" }
+api-workspace = { path = "../api-workspace" }
+api-git = { path = "../api-git" }
+api-command = { path = "../api-command" }
+gpui-kit.workspace = true
+rfd.workspace = true
+dirs.workspace = true
+
+[dev-dependencies]
+gpui-kit = { version = "0.11", features = ["tree-sitter", "tree-sitter-html", "tree-sitter-graphql", "syntect", "test-support"] }
+tempfile.workspace = true
+
+[build-dependencies]
+winresource.workspace = true
