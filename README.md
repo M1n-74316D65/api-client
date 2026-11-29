@@ -2,53 +2,71 @@
 
 A native, cross-platform HTTP API client built with Rust and [GPUI Kit](https://gpui-kit.com/).
 
+## Architecture
+
+The project is organized as an acyclic 7-crate Cargo workspace:
+
+- `crates/api-core` — Pure Rust domain types, HTTP transport (`reqwest` 0.13 with `rustls`), two-way URL ↔ parameter parsing, `.env` profile interpolation, cURL import/export, collection storage, and `git2` integration.
+- `crates/api-theme` — Centralized design tokens, cool-slate 3-tier surface palette, locked cobalt accent, HTTP method colors, and `rem` UI zoom (`11..=22 px`).
+- `crates/api-request` — Isolated per-tab `RequestSession` entity with `tree-sitter` JSON/XML/GraphQL code editors, two-way URL/Params sync, Key/Value suggestion popups, Auth & Body editors, `DataTable` headers/cookies/sent views, image preview, and unified `Diff` against previous responses.
+- `crates/api-workspace` — Collection sidebar powered by `Tree` (`TreeState`/`TreeItem`), live filtering, inline rename, History replay, and debounced `notify` filesystem watching.
+- `crates/api-git` — Git sidebar (`Accordion`, branch switcher `DropdownMenu`, confirmation-guarded Discard, commit form) and non-modal `Sheet` diff viewer.
+- `crates/api-command` — Command Palette (`Cmd/Ctrl + K`), Import cURL validation dialog, and Settings sheet (`General`, `HTTP Client`, `Editor`).
+- `crates/api-client` — Desktop shell binary unifying multi-tab `TabBar` workflows, environment switching, keyboard shortcuts, macOS native menus, and `AppServices` persistence.
+
 ## Features
 
-- **Native Desktop UI**: Built on `gpui-kit` 0.11 with GPU-accelerated rendering, adaptive light/dark themes, and toggleable horizontal or vertical split layout (`Cmd/Ctrl + \`).
-- **Syntax-Highlighted Editors**: Code editor (`syntect`) with line numbers, auto-closing brackets, smart indent, and `Cmd/Ctrl + F` search for both request and response bodies.
-- **Full HTTP Method & Auth Support**: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, and `OPTIONS` via `reqwest`, plus a dedicated **Auth** tab (`None`, `Bearer`, `Basic`, `API Key`) with masked secret inputs.
-- **Request Composer**:
-  - Enable/disable query parameters and headers per row with live URL parameter assembly.
-  - Inline JSON formatting (`Cmd/Ctrl + Shift + F`), request duplication, and **Copy as cURL** (`Cmd/Ctrl + Shift + C`).
-  - Request cancellation (`Escape` or Cancel button) and stale-response protection.
-- **Response Inspector**:
-  - Semantic status tag, latency (ms), payload size, and detected format (`JSON`, `HTML`, `XML`, `Text`).
-  - Pretty/Raw JSON toggle, syntax-highlighted read-only response viewer, response headers table, one-click clipboard copy, and save to file.
-- **Workspace & Git Integration**:
-  - Live sidebar request filtering, folder-based `.json` collections (backwards compatible with legacy header-map JSON files), inline/menu rename, and confirmation-guarded delete.
-  - Built-in Git sidebar for viewing staged/unstaged changes, staging/unstaging files, and committing.
+- **Multi-Tab Workspace**: Open multiple independent request sessions in parallel with dirty indicators, per-tab state/history, and confirmation guards on unsaved close.
+- **Command Palette (`Cmd/Ctrl + K`)**: Jump to any collection request, switch `.env` environment profiles, or trigger app commands cleanly from one fuzzy modal.
+- **Environment Profiles**: Discover `.env` and `.env.<name>` files automatically inside your collection folder, switch profiles from the TitleBar or palette, and receive warnings for unresolved `{{VAR}}` placeholders.
+- **Native Desktop UI & Zoom**: GPU-accelerated rendering on `gpui-kit` 0.11, adaptive Light/Dark/System themes, Horizontal/Vertical split layouts (`Cmd/Ctrl + \`), and responsive `rem` UI zoom (`Cmd/Ctrl + =`, `Cmd/Ctrl + -`, `Cmd/Ctrl + 0`).
+- **Syntax Highlighting & Folding**: `tree-sitter` + `syntect` editors for JSON, XML, HTML, GraphQL, and plain text with code folding, soft wrap toggle, and `Cmd/Ctrl + Shift + F` pretty-printing.
+- **Rich Auth & Body Modes**: `None`, `Bearer`, `Basic`, and `API Key` auth plus `None`, `JSON`, `XML`, `Text`, `Form URL-Encoded`, `Multipart` (text fields + file picker), `GraphQL` (query + JSON variables), and `Binary` file bodies.
+- **Response Inspector**: Status/latency/size summary, Pretty/Raw/Image Preview/Headers/Cookies/Sent/Diff views, and non-blocking async JSON formatting.
+- **cURL Import & Export**: Paste or import `curl` commands (`Cmd/Ctrl + I`) with live error feedback, or export resolved requests via **Copy as cURL** (`Cmd/Ctrl + Shift + C`).
+- **Built-in Git Integration**: Stage/unstage/discard changes, switch branches, inspect unified file diffs in a slide-over sheet, and commit without leaving the workspace.
 
 ## Keyboard Shortcuts
 
 | Action | macOS | Windows / Linux |
 | --- | --- | --- |
+| Command palette | `Cmd + K` | `Ctrl + K` |
+| Settings | `Cmd + ,` | `Ctrl + ,` |
 | Send request | `Cmd + Enter` | `Ctrl + Enter` |
 | Cancel request | `Escape` | `Escape` |
+| New tab | `Cmd + N` / `Cmd + T` | `Ctrl + N` / `Ctrl + T` |
+| Close tab | `Cmd + W` | `Ctrl + W` |
+| Switch tab `1..9` | `Cmd + 1..9` | `Ctrl + 1..9` |
 | Save request | `Cmd + S` | `Ctrl + S` |
-| New request | `Cmd + N` | `Ctrl + N` |
 | Open folder | `Cmd + O` | `Ctrl + O` |
+| Import cURL | `Cmd + I` | `Ctrl + I` |
+| Focus URL bar | `Cmd + L` | `Ctrl + L` |
 | Toggle sidebar | `Cmd + B` | `Ctrl + B` |
 | Toggle split layout | `Cmd + \` | `Ctrl + \` |
 | Format JSON body | `Cmd + Shift + F` | `Ctrl + Shift + F` |
 | Copy as cURL | `Cmd + Shift + C` | `Ctrl + Shift + C` |
 | Toggle theme | `Cmd + Shift + T` | `Ctrl + Shift + T` |
-| Close window | `Cmd + W` | `Ctrl + W` |
+| Zoom in / out / reset | `Cmd + =` / `-` / `0` | `Ctrl + =` / `-` / `0` |
 
 ## Building and Testing
 
 ```bash
-cargo test
-cargo build --release
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo build --release -p api-client
+# Optional high-throughput UI text/layout optimization:
+cargo check -p api-client --features gpui-fast
 ```
 
 ## Dependencies
 
 | Library | Version | Purpose |
 | --- | --- | --- |
-| [gpui-kit](https://crates.io/crates/gpui-kit) | 0.11 (`syntect`) | Desktop UI framework, components, syntax highlighting, assets, and test support |
-| [reqwest](https://crates.io/crates/reqwest) | 0.12 | Async HTTP client |
-| [tokio](https://crates.io/crates/tokio) | 1.x | Async runtime for HTTP requests |
-| [git2](https://crates.io/crates/git2) | 0.21 | Git status, staging, and commits |
-| [serde](https://crates.io/crates/serde) / [serde_json](https://crates.io/crates/serde_json) | 1.0 | Request persistence and JSON formatting |
-| [rfd](https://crates.io/crates/rfd) | 0.18 | Native open/save file dialogs |
-| [dirs](https://crates.io/crates/dirs) | 7.0 | Cross-platform configuration directory resolution |
+| [gpui-kit](https://crates.io/crates/gpui-kit) | 0.11 | Desktop UI framework, `tree-sitter` / `syntect` editors, components, and test harness |
+| [reqwest](https://crates.io/crates/reqwest) | 0.13 (`rustls`) | Async HTTP client with gzip/brotli/deflate/zstd, cookies, multipart, and proxy support |
+| [git2](https://crates.io/crates/git2) | 0.21 (`default-features = false`) | Git status, staging, diffing, branch checkout, and commits |
+| [notify](https://crates.io/crates/notify) | 8 | Debounced workspace file watcher |
+| [similar](https://crates.io/crates/similar) | 2.7 | Unified line-level response diffing |
+| [serde](https://crates.io/crates/serde) / [serde_json](https://crates.io/crates/serde_json) | 1.0 | Request persistence, settings, and JSON formatting |
+| [rfd](https://crates.io/crates/rfd) | 0.18 | Native open/save file and folder dialogs |
+| [dirs](https://crates.io/crates/dirs) | 7.0 | Cross-platform configuration and data directory resolution |

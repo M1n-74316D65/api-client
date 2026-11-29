@@ -42,7 +42,7 @@ jobs:
           key: macos-${{ matrix.arch }}
 
       - name: Build release binary
-        run: cargo build --release --target ${{ matrix.target }}
+        run: cargo build --release -p api-client --target ${{ matrix.target }}
 
       - name: Package .app bundle
         run: |
@@ -139,7 +139,7 @@ jobs:
           magick assets/icon.png -define icon:auto-resize=256,128,64,48,32,16 assets/icon.ico
 
       - name: Build release binary
-        run: cargo build --release --target x86_64-pc-windows-msvc
+        run: cargo build --release -p api-client --target x86_64-pc-windows-msvc
 
       - name: Package Windows archive
         shell: powershell
@@ -169,7 +169,6 @@ jobs:
             libxcb-xfixes0-dev \
             libxkbcommon-dev \
             libxkbcommon-x11-dev \
-            libssl-dev \
             libfontconfig1-dev \
             libfreetype6-dev \
             libwayland-dev \
@@ -192,9 +191,9 @@ jobs:
 
       - name: Build release binary & packages
         run: |
-          cargo build --release
-          cargo deb
-          cargo generate-rpm
+          cargo build --release -p api-client
+          cargo deb -p api-client --no-build
+          cargo generate-rpm -p crates/api-client
 
       - name: Build AppImage
         env:
