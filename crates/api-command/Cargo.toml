@@ -1,0 +1,13 @@
+[package]
+name = "api-command"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+api-core = { path = "../api-core" }
+api-theme = { path = "../api-theme" }
+gpui-kit.workspace = true
+
+[dev-dependencies]
+gpui-kit = { version = "0.11", features = ["tree-sitter", "tree-sitter-html", "tree-sitter-graphql", "syntect", "test-support"] }
