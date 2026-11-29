@@ -75,11 +75,9 @@ pub fn render_auth_editor(
                     AuthKind::Basic => Form::new()
                         .label_layout(Axis::Horizontal)
                         .child(
-                            Field::new().label("Username").child(
-                                Input::new(inputs.basic_user)
-                                    .id("auth-basic-user")
-                                    .small(),
-                            ),
+                            Field::new()
+                                .label("Username")
+                                .child(Input::new(inputs.basic_user).id("auth-basic-user").small()),
                         )
                         .child(
                             Field::new()

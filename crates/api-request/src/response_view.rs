@@ -212,81 +212,79 @@ pub fn render_response_inspector(
                         .child("Response")
                         .into_any_element()
                 })
-                .child(
-                    h_flex()
-                        .flex_wrap()
-                        .items_center()
-                        .gap_1p5()
-                        .when_some(loaded_data, |this, data| {
-                            let viewer = props.viewer.clone();
-                            let is_body_tab = props.tab == ResponseTab::Body;
-                            let show_fold = is_body_tab && !data.is_large && !data.is_image && data.is_foldable();
-                            let fold_cb = on_fold_all.clone();
-                            let unfold_cb = on_unfold_all.clone();
-                            let pretty_cb = on_toggle_pretty.clone();
-                            let save_cb = on_save_file.clone();
+                .child(h_flex().flex_wrap().items_center().gap_1p5().when_some(
+                    loaded_data,
+                    |this, data| {
+                        let viewer = props.viewer.clone();
+                        let is_body_tab = props.tab == ResponseTab::Body;
+                        let show_fold =
+                            is_body_tab && !data.is_large && !data.is_image && data.is_foldable();
+                        let fold_cb = on_fold_all.clone();
+                        let unfold_cb = on_unfold_all.clone();
+                        let pretty_cb = on_toggle_pretty.clone();
+                        let save_cb = on_save_file.clone();
 
-                            this.child(status_tag(data.status_code, &data.status_reason))
-                                .child(
-                                    Tag::secondary()
-                                        .outline()
-                                        .small()
-                                        .child(data.detected_format()),
-                                )
-                                .child(
-                                    div()
-                                        .text_xs()
-                                        .font_family(cx.theme().mono_font_family.clone())
-                                        .text_color(cx.theme().muted_foreground)
-                                        .child(format!(
-                                            "{} ms · {}",
-                                            data.elapsed_ms,
-                                            storage::format_size(data.size_bytes)
-                                        )),
-                                )
-                                .when(show_fold, |this| {
-                                    this.child(
-                                        Button::new("resp-fold-all")
-                                            .ghost()
-                                            .xsmall()
-                                            .label("Fold")
-                                            .on_click(move |_, window, cx| fold_cb(window, cx)),
-                                    )
-                                    .child(
-                                        Button::new("resp-unfold-all")
-                                            .ghost()
-                                            .xsmall()
-                                            .label("Unfold")
-                                            .on_click(move |_, window, cx| unfold_cb(window, cx)),
-                                    )
-                                })
-                                .when(data.is_json && is_body_tab, |this| {
-                                    this.child(
-                                        Button::new("toggle-pretty")
-                                            .ghost()
-                                            .xsmall()
-                                            .label(if props.pretty { "Raw" } else { "Pretty" })
-                                            .on_click(move |_, window, cx| pretty_cb(window, cx)),
-                                    )
-                                })
-                                .when(!data.is_large && !data.is_image, |this| {
-                                    this.child(
-                                        Clipboard::new("copy-response")
-                                            .xsmall()
-                                            .label("Copy")
-                                            .value_fn(move |_, cx| viewer.read(cx).value()),
-                                    )
-                                })
-                                .child(
-                                    Button::new("save-response")
+                        this.child(status_tag(data.status_code, &data.status_reason))
+                            .child(
+                                Tag::secondary()
+                                    .outline()
+                                    .small()
+                                    .child(data.detected_format()),
+                            )
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .font_family(cx.theme().mono_font_family.clone())
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child(format!(
+                                        "{} ms · {}",
+                                        data.elapsed_ms,
+                                        storage::format_size(data.size_bytes)
+                                    )),
+                            )
+                            .when(show_fold, |this| {
+                                this.child(
+                                    Button::new("resp-fold-all")
                                         .ghost()
                                         .xsmall()
-                                        .icon(IconName::ArrowDown)
-                                        .label("Save…")
-                                        .on_click(move |_, window, cx| save_cb(window, cx)),
+                                        .label("Fold")
+                                        .on_click(move |_, window, cx| fold_cb(window, cx)),
                                 )
-                        }),
-                ),
+                                .child(
+                                    Button::new("resp-unfold-all")
+                                        .ghost()
+                                        .xsmall()
+                                        .label("Unfold")
+                                        .on_click(move |_, window, cx| unfold_cb(window, cx)),
+                                )
+                            })
+                            .when(data.is_json && is_body_tab, |this| {
+                                this.child(
+                                    Button::new("toggle-pretty")
+                                        .ghost()
+                                        .xsmall()
+                                        .label(if props.pretty { "Raw" } else { "Pretty" })
+                                        .on_click(move |_, window, cx| pretty_cb(window, cx)),
+                                )
+                            })
+                            .when(!data.is_large && !data.is_image, |this| {
+                                this.child(
+                                    Clipboard::new("copy-response")
+                                        .xsmall()
+                                        .label("Copy")
+                                        .value_fn(move |_, cx| viewer.read(cx).value()),
+                                )
+                            })
+                            .child(
+                                Button::new("save-response")
+                                    .ghost()
+                                    .xsmall()
+                                    .icon(IconName::ArrowDown)
+                                    .label("Save…")
+                                    .on_click(move |_, window, cx| save_cb(window, cx)),
+                            )
+                    },
+                )),
         )
         // Content body
         .child(match props.state {
@@ -468,7 +466,11 @@ pub fn render_response_inspector(
                 }
                 ResponseTab::Headers => {
                     if data.headers.is_empty() {
-                        render_empty_tab("response-headers-empty", "No response headers returned", cx)
+                        render_empty_tab(
+                            "response-headers-empty",
+                            "No response headers returned",
+                            cx,
+                        )
                     } else {
                         div()
                             .id("response-headers-table-wrap")
@@ -487,7 +489,11 @@ pub fn render_response_inspector(
                 }
                 ResponseTab::Cookies => {
                     if data.cookies.is_empty() {
-                        render_empty_tab("response-cookies-empty", "No Set-Cookie headers returned", cx)
+                        render_empty_tab(
+                            "response-cookies-empty",
+                            "No Set-Cookie headers returned",
+                            cx,
+                        )
                     } else {
                         div()
                             .id("response-cookies-table-wrap")
@@ -700,15 +706,16 @@ mod tests {
                 ed.set_highlighter("json", cx);
             });
             self.headers_table.update(cx, |t, cx| {
-                t.delegate_mut().set_rows(vec![vec![
-                    "content-type".into(),
-                    "application/json".into(),
-                ]]);
+                t.delegate_mut()
+                    .set_rows(vec![vec!["content-type".into(), "application/json".into()]]);
                 t.refresh(cx);
             });
             self.cookies_table.update(cx, |t, cx| {
-                t.delegate_mut()
-                    .set_rows(vec![vec!["sid".into(), "abc".into(), "HttpOnly".into()]]);
+                t.delegate_mut().set_rows(vec![vec![
+                    "sid".into(),
+                    "abc".into(),
+                    "HttpOnly".into(),
+                ]]);
                 t.refresh(cx);
             });
             self.sent_headers_table.update(cx, |t, cx| {
@@ -869,7 +876,12 @@ mod tests {
                     true,
                     false,
                     false,
-                    SentRequestSnapshot::new(HttpMethod::Get, "https://example.com/a.png", Vec::new(), None),
+                    SentRequestSnapshot::new(
+                        HttpMethod::Get,
+                        "https://example.com/a.png",
+                        Vec::new(),
+                        None,
+                    ),
                 );
                 h.state = ResponseState::Loaded(Box::new(img_data));
                 cx.notify();

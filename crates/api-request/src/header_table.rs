@@ -87,15 +87,27 @@ impl TableDelegate for KeyValueTableDelegate {
             }
             ColumnSort::Ascending => {
                 self.rows.sort_by(|a, b| {
-                    let av = a.get(col_ix).map(|s| s.to_ascii_lowercase()).unwrap_or_default();
-                    let bv = b.get(col_ix).map(|s| s.to_ascii_lowercase()).unwrap_or_default();
+                    let av = a
+                        .get(col_ix)
+                        .map(|s| s.to_ascii_lowercase())
+                        .unwrap_or_default();
+                    let bv = b
+                        .get(col_ix)
+                        .map(|s| s.to_ascii_lowercase())
+                        .unwrap_or_default();
                     av.cmp(&bv)
                 });
             }
             ColumnSort::Descending => {
                 self.rows.sort_by(|a, b| {
-                    let av = a.get(col_ix).map(|s| s.to_ascii_lowercase()).unwrap_or_default();
-                    let bv = b.get(col_ix).map(|s| s.to_ascii_lowercase()).unwrap_or_default();
+                    let av = a
+                        .get(col_ix)
+                        .map(|s| s.to_ascii_lowercase())
+                        .unwrap_or_default();
+                    let bv = b
+                        .get(col_ix)
+                        .map(|s| s.to_ascii_lowercase())
+                        .unwrap_or_default();
                     bv.cmp(&av)
                 });
             }
@@ -124,7 +136,10 @@ impl TableDelegate for KeyValueTableDelegate {
             .text_xs()
             .when_else(
                 is_key_col,
-                |d| d.font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground),
+                |d| {
+                    d.font_weight(FontWeight::SEMIBOLD)
+                        .text_color(cx.theme().foreground)
+                },
                 |d| d.text_color(cx.theme().muted_foreground),
             )
             .overflow_hidden()

@@ -6,8 +6,8 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Editor, EditorState, Input, InputState};
 use gpui_kit::component::scroll::ScrollableElement as _;
-use gpui_kit::component::select::{Select, SelectState};
 use gpui_kit::component::searchable_list::SearchableVec;
+use gpui_kit::component::select::{Select, SelectState};
 use gpui_kit::component::separator::Separator;
 use gpui_kit::component::theme::ActiveTheme as _;
 use gpui_kit::component::{Disableable as _, IconName, Sizable as _, h_flex, v_flex};
@@ -507,13 +507,18 @@ mod tests {
             let _sub = cx.subscribe_in(
                 &kind_select,
                 window,
-                |this, state, event: &gpui_kit::component::select::SelectEvent<SearchableVec<SharedString>>, _, cx| {
+                |this,
+                 state,
+                 event: &gpui_kit::component::select::SelectEvent<SearchableVec<SharedString>>,
+                 _,
+                 cx| {
                     if matches!(event, gpui_kit::component::select::SelectEvent::Confirm(_))
                         && let Some(ix) = state.read(cx).selected_index(cx)
                     {
                         this.kind = BodyKind::from_index(ix.row);
                         let lang = this.kind.editor_language();
-                        this.body_editor.update(cx, |ed, cx| ed.set_highlighter(lang, cx));
+                        this.body_editor
+                            .update(cx, |ed, cx| ed.set_highlighter(lang, cx));
                         cx.notify();
                     }
                 },

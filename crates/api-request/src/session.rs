@@ -1,7 +1,5 @@
 use crate::auth_editor::{AuthInputs, render_auth_editor};
-use crate::body_editor::{
-    BodyEditorHandlers, BodyEditorProps, MultipartRow, render_body_editor,
-};
+use crate::body_editor::{BodyEditorHandlers, BodyEditorProps, MultipartRow, render_body_editor};
 use crate::header_table::KeyValueTableDelegate;
 use crate::kv_editor::{
     KeyValueRow, KvEditorLabels, collect_kv_saved, enabled_kv_pairs, render_kv_editor,
@@ -180,7 +178,12 @@ impl RequestSession {
                 .collect::<Vec<_>>(),
         );
         let method_select = cx.new(|cx| {
-            SelectState::new(method_items, Some(IndexPath::new(method.index())), window, cx)
+            SelectState::new(
+                method_items,
+                Some(IndexPath::new(method.index())),
+                window,
+                cx,
+            )
         });
 
         let body_kind = req.effective_body_kind();
@@ -306,13 +309,15 @@ impl RequestSession {
                 _ => {}
             },
         ));
-        subscriptions.push(cx.subscribe(&name_input, |this, state, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::Change) && !this.suppress_dirty {
-                let title: SharedString = state.read(cx).value();
-                cx.emit(RequestSessionEvent::TitleChanged(this.session_id, title));
-                this.mark_dirty(cx);
-            }
-        }));
+        subscriptions.push(
+            cx.subscribe(&name_input, |this, state, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) && !this.suppress_dirty {
+                    let title: SharedString = state.read(cx).value();
+                    cx.emit(RequestSessionEvent::TitleChanged(this.session_id, title));
+                    this.mark_dirty(cx);
+                }
+            }),
+        );
         for dirty_input in [
             &auth_bearer_input,
             &auth_basic_user_input,
@@ -454,7 +459,8 @@ impl RequestSession {
         cx: &mut Context<Self>,
     ) {
         self.suppress_dirty = true;
-        self.name_input.update(cx, |s, cx| s.set_value(name, window, cx));
+        self.name_input
+            .update(cx, |s, cx| s.set_value(name, window, cx));
         self.suppress_dirty = false;
         cx.emit(RequestSessionEvent::TitleChanged(
             self.session_id,
@@ -792,7 +798,10 @@ impl RequestSession {
             self.session_id,
             self.title(cx),
         ));
-        cx.emit(RequestSessionEvent::DirtyChanged(self.session_id, mark_dirty));
+        cx.emit(RequestSessionEvent::DirtyChanged(
+            self.session_id,
+            mark_dirty,
+        ));
         cx.notify();
     }
 
@@ -1038,7 +1047,8 @@ impl RequestSession {
         let bg = cx.background_executor().clone();
         let task = cx.spawn_in(window, async move |this, cx| {
             let start = std::time::Instant::now();
-            let result = http::execute_request(dispatch_url, method, payload, headers, options).await;
+            let result =
+                http::execute_request(dispatch_url, method, payload, headers, options).await;
             let elapsed_ms = start.elapsed().as_millis();
 
             match result {
@@ -1051,8 +1061,8 @@ impl RequestSession {
                     let is_image = content_type
                         .as_deref()
                         .is_some_and(|ct| ct.to_ascii_lowercase().starts_with("image/"));
-                    let is_large =
-                        !is_image && (resp.truncated || resp.raw_bytes.len() > MAX_RESPONSE_DISPLAY_BYTES);
+                    let is_large = !is_image
+                        && (resp.truncated || resp.raw_bytes.len() > MAX_RESPONSE_DISPLAY_BYTES);
 
                     let raw_bytes_for_bg = resp.raw_bytes.clone();
                     let (raw_body, formatted_body, is_json) = if is_large || is_image {
@@ -1601,45 +1611,43 @@ impl RequestSession {
                                 ),
                             )
                             .child(Separator::vertical().h_5())
-                            .child(
-                                div().flex_1().min_w_0().child({
-                                    let sess_paste = cx.entity();
-                                    Input::new(&self.url_input)
-                                        .id("url-input")
-                                        .accessibility_id("url-input")
-                                        .aria_label("Request URL")
-                                        .appearance(false)
-                                        .cleanable(true)
-                                        .on_paste(move |clip, window, cx| {
-                                            let Some(text) = clip.text() else {
-                                                return false;
-                                            };
-                                            let trimmed = text.trim();
-                                            if !trimmed.starts_with("curl ")
-                                                && !trimmed.starts_with("curl\n")
-                                                && !trimmed.starts_with("curl\t")
-                                            {
-                                                return false;
-                                            }
-                                            if let Ok(req) = parse_curl_command(trimmed) {
-                                                sess_paste.update(cx, |this, cx| {
-                                                    this.apply_saved_request(
-                                                        &req, None, true, window, cx,
-                                                    );
-                                                });
-                                                window.push_notification(
-                                                    Notification::success(
-                                                        "Imported request from pasted cURL command",
-                                                    ),
-                                                    cx,
+                            .child(div().flex_1().min_w_0().child({
+                                let sess_paste = cx.entity();
+                                Input::new(&self.url_input)
+                                    .id("url-input")
+                                    .accessibility_id("url-input")
+                                    .aria_label("Request URL")
+                                    .appearance(false)
+                                    .cleanable(true)
+                                    .on_paste(move |clip, window, cx| {
+                                        let Some(text) = clip.text() else {
+                                            return false;
+                                        };
+                                        let trimmed = text.trim();
+                                        if !trimmed.starts_with("curl ")
+                                            && !trimmed.starts_with("curl\n")
+                                            && !trimmed.starts_with("curl\t")
+                                        {
+                                            return false;
+                                        }
+                                        if let Ok(req) = parse_curl_command(trimmed) {
+                                            sess_paste.update(cx, |this, cx| {
+                                                this.apply_saved_request(
+                                                    &req, None, true, window, cx,
                                                 );
-                                                true
-                                            } else {
-                                                false
-                                            }
-                                        })
-                                }),
-                            ),
+                                            });
+                                            window.push_notification(
+                                                Notification::success(
+                                                    "Imported request from pasted cURL command",
+                                                ),
+                                                cx,
+                                            );
+                                            true
+                                        } else {
+                                            false
+                                        }
+                                    })
+                            })),
                     )
                     .when(is_loading, |this| {
                         this.child(
@@ -2014,7 +2022,9 @@ impl Render for RequestSession {
                 },
                 on_toggle_pretty: {
                     let s = session.clone();
-                    Rc::new(move |w, cx| s.update(cx, |this, cx| this.toggle_pretty_response(w, cx)))
+                    Rc::new(move |w, cx| {
+                        s.update(cx, |this, cx| this.toggle_pretty_response(w, cx))
+                    })
                 },
                 on_fold_all: {
                     let v = self.response_viewer.clone();
@@ -2080,9 +2090,7 @@ impl Render for RequestSession {
 mod tests {
     use super::*;
     use gpui_kit::test::TestWindowExt;
-    use gpui_kit::{
-        AppContext, Bounds, TestAppContext, WindowBounds, WindowOptions, px, size,
-    };
+    use gpui_kit::{AppContext, Bounds, TestAppContext, WindowBounds, WindowOptions, px, size};
 
     fn open_session(
         cx: &mut TestAppContext,
@@ -2194,8 +2202,9 @@ mod tests {
         cx.update_window(handle, |_, window, cx| {
             window.render_frame(cx);
             session.update(cx, |s, cx| {
-                s.url_input
-                    .update(cx, |u, cx| u.set_value("http://127.0.0.1:9/never", window, cx));
+                s.url_input.update(cx, |u, cx| {
+                    u.set_value("http://127.0.0.1:9/never", window, cx)
+                });
                 s.send_request(&BTreeMap::new(), RequestOptions::default(), window, cx);
                 assert!(matches!(s.response_state(), ResponseState::Loading));
                 s.cancel_request(cx);

@@ -1,4 +1,6 @@
-use crate::types::{BodyKind, HttpMethod, SavedAuth, SavedKeyValue, SavedMultipartField, SavedRequest};
+use crate::types::{
+    BodyKind, HttpMethod, SavedAuth, SavedKeyValue, SavedMultipartField, SavedRequest,
+};
 use crate::url_params::split_url_query;
 use anyhow::{Result, bail};
 use base64::Engine as _;
@@ -177,7 +179,11 @@ pub fn parse_curl_command(input: &str) -> Result<SavedRequest> {
     }
 
     let mut idx = if tokens[0] == "curl" { 1 } else { 0 };
-    if idx == 0 && !tokens.iter().any(|t| t.starts_with("http://") || t.starts_with("https://")) {
+    if idx == 0
+        && !tokens
+            .iter()
+            .any(|t| t.starts_with("http://") || t.starts_with("https://"))
+    {
         bail!("Command does not start with `curl`");
     }
 
@@ -194,7 +200,9 @@ pub fn parse_curl_command(input: &str) -> Result<SavedRequest> {
         match tok.as_str() {
             "-X" | "--request" => {
                 idx += 1;
-                let m = tokens.get(idx).ok_or_else(|| anyhow::anyhow!("Missing value after {tok}"))?;
+                let m = tokens
+                    .get(idx)
+                    .ok_or_else(|| anyhow::anyhow!("Missing value after {tok}"))?;
                 method = Some(HttpMethod::from_str_lossy(m));
             }
             "-I" | "--head" => {
@@ -205,12 +213,16 @@ pub fn parse_curl_command(input: &str) -> Result<SavedRequest> {
             }
             "-H" | "--header" => {
                 idx += 1;
-                let h = tokens.get(idx).ok_or_else(|| anyhow::anyhow!("Missing header after {tok}"))?;
+                let h = tokens
+                    .get(idx)
+                    .ok_or_else(|| anyhow::anyhow!("Missing header after {tok}"))?;
                 if let Some((k, v)) = h.split_once(':') {
                     let key = k.trim();
                     let val = v.trim();
                     if key.eq_ignore_ascii_case("authorization")
-                        && let Some(bearer) = val.strip_prefix("Bearer ").or_else(|| val.strip_prefix("bearer "))
+                        && let Some(bearer) = val
+                            .strip_prefix("Bearer ")
+                            .or_else(|| val.strip_prefix("bearer "))
                     {
                         auth = SavedAuth::Bearer {
                             token: bearer.trim().to_string(),
@@ -222,24 +234,36 @@ pub fn parse_curl_command(input: &str) -> Result<SavedRequest> {
             }
             "-u" | "--user" => {
                 idx += 1;
-                let creds = tokens.get(idx).ok_or_else(|| anyhow::anyhow!("Missing credentials after {tok}"))?;
+                let creds = tokens
+                    .get(idx)
+                    .ok_or_else(|| anyhow::anyhow!("Missing credentials after {tok}"))?;
                 let (user, pass) = creds.split_once(':').unwrap_or((creds.as_str(), ""));
                 auth = SavedAuth::Basic {
                     username: user.to_string(),
                     password: pass.to_string(),
                 };
             }
-            "-d" | "--data" | "--data-raw" | "--data-ascii" | "--data-binary" | "--data-urlencode" => {
+            "-d" | "--data" | "--data-raw" | "--data-ascii" | "--data-binary"
+            | "--data-urlencode" => {
                 idx += 1;
-                let d = tokens.get(idx).ok_or_else(|| anyhow::anyhow!("Missing body after {tok}"))?;
+                let d = tokens
+                    .get(idx)
+                    .ok_or_else(|| anyhow::anyhow!("Missing body after {tok}"))?;
                 data_parts.push(d.clone());
             }
             "-F" | "--form" => {
                 idx += 1;
-                let f = tokens.get(idx).ok_or_else(|| anyhow::anyhow!("Missing form field after {tok}"))?;
+                let f = tokens
+                    .get(idx)
+                    .ok_or_else(|| anyhow::anyhow!("Missing form field after {tok}"))?;
                 if let Some((k, v)) = f.split_once('=') {
                     if let Some(path) = v.strip_prefix('@') {
-                        form_fields.push(SavedMultipartField::new(k.trim(), path.trim(), true, true));
+                        form_fields.push(SavedMultipartField::new(
+                            k.trim(),
+                            path.trim(),
+                            true,
+                            true,
+                        ));
                     } else {
                         form_fields.push(SavedMultipartField::new(k.trim(), v, false, true));
                     }
@@ -247,7 +271,9 @@ pub fn parse_curl_command(input: &str) -> Result<SavedRequest> {
             }
             "--url" => {
                 idx += 1;
-                let u = tokens.get(idx).ok_or_else(|| anyhow::anyhow!("Missing URL after --url"))?;
+                let u = tokens
+                    .get(idx)
+                    .ok_or_else(|| anyhow::anyhow!("Missing URL after --url"))?;
                 url = Some(u.clone());
             }
             "--compressed" | "-s" | "--silent" | "-S" | "--show-error" | "-L" | "--location"
@@ -296,7 +322,12 @@ pub fn parse_curl_command(input: &str) -> Result<SavedRequest> {
     }
 
     let (body_kind, body, saved_form, saved_multipart) = if !form_fields.is_empty() {
-        (Some(BodyKind::Multipart), String::new(), Vec::new(), form_fields)
+        (
+            Some(BodyKind::Multipart),
+            String::new(),
+            Vec::new(),
+            form_fields,
+        )
     } else if force_get || combined_data.is_empty() {
         (Some(BodyKind::None), String::new(), Vec::new(), Vec::new())
     } else {
@@ -310,7 +341,12 @@ pub fn parse_curl_command(input: &str) -> Result<SavedRequest> {
             let fields = url::form_urlencoded::parse(combined_data.as_bytes())
                 .map(|(k, v)| SavedKeyValue::new(k.into_owned(), v.into_owned(), true))
                 .collect();
-            (Some(BodyKind::FormUrlEncoded), String::new(), fields, Vec::new())
+            (
+                Some(BodyKind::FormUrlEncoded),
+                String::new(),
+                fields,
+                Vec::new(),
+            )
         } else if content_type.contains("xml") {
             (Some(BodyKind::Xml), combined_data, Vec::new(), Vec::new())
         } else if content_type.contains("json")
@@ -405,12 +441,15 @@ mod tests {
         let head = parse_curl_command("curl -I https://example.com/health").unwrap();
         assert_eq!(head.method, "HEAD");
 
-        let get_query = parse_curl_command("curl -G -d 'q=rust' https://example.com/search").unwrap();
+        let get_query =
+            parse_curl_command("curl -G -d 'q=rust' https://example.com/search").unwrap();
         assert_eq!(get_query.method, "GET");
         assert_eq!(get_query.params[0].key, "q");
         assert_eq!(get_query.params[0].value, "rust");
 
-        let mp = parse_curl_command("curl -F 'file=@/tmp/a.png' -F 'title=hi' https://example.com/up").unwrap();
+        let mp =
+            parse_curl_command("curl -F 'file=@/tmp/a.png' -F 'title=hi' https://example.com/up")
+                .unwrap();
         assert_eq!(mp.method, "POST");
         assert_eq!(mp.effective_body_kind(), BodyKind::Multipart);
         assert_eq!(mp.multipart_fields.len(), 2);

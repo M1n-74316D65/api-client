@@ -76,11 +76,7 @@ impl GitService {
                     | Status::WT_RENAMED
                     | Status::WT_TYPECHANGE,
             ) {
-                changes.push(GitFileChange::new(
-                    path,
-                    Self::map_wt_status(status),
-                    false,
-                ));
+                changes.push(GitFileChange::new(path, Self::map_wt_status(status), false));
             }
         }
 
@@ -188,11 +184,7 @@ impl GitService {
             .show_untracked_content(true);
 
         let diff = if staged {
-            let head_tree = self
-                .repo
-                .head()
-                .ok()
-                .and_then(|h| h.peel_to_tree().ok());
+            let head_tree = self.repo.head().ok().and_then(|h| h.peel_to_tree().ok());
             self.repo
                 .diff_tree_to_index(head_tree.as_ref(), None, Some(&mut opts))?
         } else {

@@ -72,14 +72,22 @@ pub fn discover_env_profiles(folder: &Path) -> Vec<EnvProfile> {
             continue;
         };
         if file_name == ".env" {
-            profiles.push(EnvProfile::new("default", path.clone(), load_dotenv_path(&path)));
+            profiles.push(EnvProfile::new(
+                "default",
+                path.clone(),
+                load_dotenv_path(&path),
+            ));
         } else if let Some(suffix) = file_name.strip_prefix(".env.")
             && !suffix.is_empty()
             && !matches!(suffix, "example" | "sample" | "template")
             && !suffix.ends_with(".example")
             && !suffix.ends_with(".sample")
         {
-            profiles.push(EnvProfile::new(suffix, path.clone(), load_dotenv_path(&path)));
+            profiles.push(EnvProfile::new(
+                suffix,
+                path.clone(),
+                load_dotenv_path(&path),
+            ));
         }
     }
 

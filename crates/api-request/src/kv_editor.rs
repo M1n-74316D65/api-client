@@ -233,7 +233,12 @@ pub fn collect_kv_saved(rows: &[KeyValueRow], cx: &App) -> Vec<SavedKeyValue> {
 pub fn enabled_kv_pairs(rows: &[KeyValueRow], cx: &App) -> Vec<(String, String)> {
     rows.iter()
         .filter(|row| row.is_enabled())
-        .map(|row| (row.key_value(cx).to_string(), row.value_value(cx).to_string()))
+        .map(|row| {
+            (
+                row.key_value(cx).to_string(),
+                row.value_value(cx).to_string(),
+            )
+        })
         .filter(|(k, _)| !k.trim().is_empty())
         .collect()
 }
@@ -295,11 +300,11 @@ pub fn render_kv_editor(
                     Checkbox::new(ElementId::Name(
                         format!("{}-enabled-{row_id}", labels.prefix).into(),
                     ))
-                        .checked(row.is_enabled())
-                        .accessibility_label(labels.toggle_aria)
-                        .on_change(move |next, window, cx| {
-                            on_toggle_row(row_id, *next, window, cx);
-                        }),
+                    .checked(row.is_enabled())
+                    .accessibility_label(labels.toggle_aria)
+                    .on_change(move |next, window, cx| {
+                        on_toggle_row(row_id, *next, window, cx);
+                    }),
                 )
                 .child(div().flex_1().min_w_0().child(key_el))
                 .child(Separator::vertical().h_4())
@@ -308,15 +313,15 @@ pub fn render_kv_editor(
                     Button::new(ElementId::Name(
                         format!("{}-delete-{row_id}", labels.prefix).into(),
                     ))
-                        .ghost()
-                        .xsmall()
-                        .icon(IconName::Delete)
-                        .disabled(!can_delete)
-                        .tooltip("Remove row")
-                        .accessibility_label("Remove row")
-                        .on_click(move |_, window, cx| {
-                            on_remove_row(row_id, window, cx);
-                        }),
+                    .ghost()
+                    .xsmall()
+                    .icon(IconName::Delete)
+                    .disabled(!can_delete)
+                    .tooltip("Remove row")
+                    .accessibility_label("Remove row")
+                    .on_click(move |_, window, cx| {
+                        on_remove_row(row_id, window, cx);
+                    }),
                 )
                 .into_any_element(),
         );

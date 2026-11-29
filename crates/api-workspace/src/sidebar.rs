@@ -101,11 +101,13 @@ impl CollectionSidebar {
         let rename_input = cx.new(|cx| InputState::new(window, cx).placeholder("Request name"));
 
         let mut subscriptions = Vec::new();
-        subscriptions.push(cx.subscribe(&filter_input, |this, _, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::Change) {
-                this.rebuild_tree(cx);
-            }
-        }));
+        subscriptions.push(
+            cx.subscribe(&filter_input, |this, _, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.rebuild_tree(cx);
+                }
+            }),
+        );
         subscriptions.push(cx.subscribe_in(
             &rename_input,
             window,
@@ -115,14 +117,17 @@ impl CollectionSidebar {
                 }
             },
         ));
-        subscriptions.push(cx.subscribe(&tree_state, |this, _, event: &TreeEvent, _| match event {
-            TreeEvent::Expanded(id) => {
-                this.expanded_folders.insert(id.clone());
-            }
-            TreeEvent::Collapsed(id) => {
-                this.expanded_folders.remove(id);
-            }
-        }));
+        subscriptions.push(cx.subscribe(
+            &tree_state,
+            |this, _, event: &TreeEvent, _| match event {
+                TreeEvent::Expanded(id) => {
+                    this.expanded_folders.insert(id.clone());
+                }
+                TreeEvent::Collapsed(id) => {
+                    this.expanded_folders.remove(id);
+                }
+            },
+        ));
 
         let mut sidebar = Self {
             current_folder: None,
@@ -471,9 +476,10 @@ impl CollectionSidebar {
                                     .child(Icon::new(IconName::Inbox)),
                             )
                             .title(EmptyTitle::new().child("No history yet"))
-                            .description(EmptyDescription::new().child(
-                                "Sent requests are recorded here for quick replay.",
-                            )),
+                            .description(
+                                EmptyDescription::new()
+                                    .child("Sent requests are recorded here for quick replay."),
+                            ),
                     ),
                 )
                 .into_any_element();
@@ -484,57 +490,62 @@ impl CollectionSidebar {
             .flex_1()
             .min_h_0()
             .overflow_y_scrollbar()
-            .child(v_flex().p_2().gap_0p5().children(self.history.iter().map(|entry| {
-                let method_color = api_theme::method_color(entry.method, cx.theme());
-                let entry_clone = entry.clone();
-                let status_text = entry
-                    .status_code
-                    .map(|s| format!("{s}"))
-                    .unwrap_or_else(|| "ERR".to_string());
-                Button::new(ElementId::Name(format!("history-{}", entry.id).into()))
-                    .ghost()
-                    .small()
-                    .w_full()
-                    .justify_start()
-                    .on_click(cx.listener(move |_, _, _, cx| {
-                        cx.emit(CollectionEvent::ReopenHistory(entry_clone.clone()));
-                    }))
-                    .child(
-                        h_flex()
+            .child(
+                v_flex()
+                    .p_2()
+                    .gap_0p5()
+                    .children(self.history.iter().map(|entry| {
+                        let method_color = api_theme::method_color(entry.method, cx.theme());
+                        let entry_clone = entry.clone();
+                        let status_text = entry
+                            .status_code
+                            .map(|s| format!("{s}"))
+                            .unwrap_or_else(|| "ERR".to_string());
+                        Button::new(ElementId::Name(format!("history-{}", entry.id).into()))
+                            .ghost()
+                            .small()
                             .w_full()
-                            .min_w_0()
-                            .items_center()
-                            .gap_2()
+                            .justify_start()
+                            .on_click(cx.listener(move |_, _, _, cx| {
+                                cx.emit(CollectionEvent::ReopenHistory(entry_clone.clone()));
+                            }))
                             .child(
-                                div()
-                                    .w(rems(3.0))
-                                    .flex_shrink_0()
-                                    .text_xs()
-                                    .font_weight(FontWeight::BOLD)
-                                    .text_color(method_color)
-                                    .child(entry.method.as_str()),
-                            )
-                            .child(
-                                div()
-                                    .flex_1()
+                                h_flex()
+                                    .w_full()
                                     .min_w_0()
-                                    .text_xs()
-                                    .text_color(cx.theme().sidebar_foreground)
-                                    .overflow_hidden()
-                                    .whitespace_nowrap()
-                                    .text_ellipsis()
-                                    .child(entry.url.clone()),
+                                    .items_center()
+                                    .gap_2()
+                                    .child(
+                                        div()
+                                            .w(rems(3.0))
+                                            .flex_shrink_0()
+                                            .text_xs()
+                                            .font_weight(FontWeight::BOLD)
+                                            .text_color(method_color)
+                                            .child(entry.method.as_str()),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex_1()
+                                            .min_w_0()
+                                            .text_xs()
+                                            .text_color(cx.theme().sidebar_foreground)
+                                            .overflow_hidden()
+                                            .whitespace_nowrap()
+                                            .text_ellipsis()
+                                            .child(entry.url.clone()),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex_shrink_0()
+                                            .text_xs()
+                                            .font_family(cx.theme().mono_font_family.clone())
+                                            .text_color(cx.theme().muted_foreground)
+                                            .child(status_text),
+                                    ),
                             )
-                            .child(
-                                div()
-                                    .flex_shrink_0()
-                                    .text_xs()
-                                    .font_family(cx.theme().mono_font_family.clone())
-                                    .text_color(cx.theme().muted_foreground)
-                                    .child(status_text),
-                            ),
-                    )
-            })))
+                    })),
+            )
             .into_any_element()
     }
 }
@@ -606,9 +617,10 @@ impl Render for CollectionSidebar {
                                         .child(Icon::new(IconName::FolderOpen)),
                                 )
                                 .title(EmptyTitle::new().child("No folder open"))
-                                .description(EmptyDescription::new().child(
-                                    "Open a folder to browse and save HTTP requests.",
-                                )),
+                                .description(
+                                    EmptyDescription::new()
+                                        .child("Open a folder to browse and save HTTP requests."),
+                                ),
                         )
                         .content(
                             EmptyContent::new().child(
@@ -736,9 +748,11 @@ impl Render for CollectionSidebar {
                                         .child(Icon::new(IconName::File)),
                                 )
                                 .title(EmptyTitle::new().child("No saved requests"))
-                                .description(EmptyDescription::new().child(
-                                    "Save the current request to store it in this folder.",
-                                )),
+                                .description(
+                                    EmptyDescription::new().child(
+                                        "Save the current request to store it in this folder.",
+                                    ),
+                                ),
                         ),
                     )
                     .into_any_element()
