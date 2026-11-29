@@ -259,6 +259,21 @@ pub fn create_subfolder(parent: &Path, name: &str) -> Result<PathBuf> {
     Ok(target)
 }
 
+/// Generate a Git-compatible unified diff patch between two text snapshots.
+pub fn unified_text_diff(file_name: &str, old: &str, new: &str) -> String {
+    let diff = similar::TextDiff::from_lines(old, new);
+    let body = diff
+        .unified_diff()
+        .context_radius(3)
+        .header(&format!("a/{file_name}"), &format!("b/{file_name}"))
+        .to_string();
+    if body.is_empty() {
+        String::new()
+    } else {
+        format!("diff --git a/{file_name} b/{file_name}\n{body}")
+    }
+}
+
 /// Format a byte count into human-readable units.
 pub fn format_size(bytes: usize) -> String {
     const KB: f64 = 1024.0;

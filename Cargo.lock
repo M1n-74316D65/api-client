@@ -247,9 +247,21 @@ dependencies = [
  "reqwest 0.13.5",
  "serde",
  "serde_json",
+ "similar",
  "tempfile",
  "tokio",
  "url",
+]
+
+[[package]]
+name = "api-request"
+version = "0.5.0"
+dependencies = [
+ "api-core",
+ "api-theme",
+ "gpui-kit",
+ "rfd",
+ "serde_json",
 ]
 
 [[package]]
