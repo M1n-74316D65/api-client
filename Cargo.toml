@@ -6,6 +6,7 @@ members = [
     "crates/api-theme",
     "crates/api-request",
     "crates/api-workspace",
+    "crates/api-git",
 ]
 
 [workspace.package]
