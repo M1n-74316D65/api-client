@@ -196,23 +196,26 @@ impl CollectionSidebar {
             return;
         };
 
-        let Ok((watcher, mut rx)) = FolderWatcher::start(folder) else {
+        let Ok((watcher, signal)) = FolderWatcher::start(folder) else {
             return;
         };
         self.watcher = Some(watcher);
 
         let bg = cx.background_executor().clone();
         let task = cx.spawn(async move |this, cx| {
-            while rx.recv().await.is_some() {
-                bg.timer(Duration::from_millis(250)).await;
-                while rx.try_recv().is_ok() {}
-                let ok = this
-                    .update(cx, |sidebar, cx| {
-                        sidebar.reload(cx);
-                        cx.emit(CollectionEvent::WorkspaceFilesChanged);
-                    })
-                    .is_ok();
-                if !ok {
+            loop {
+                bg.timer(Duration::from_millis(300)).await;
+                if signal.take_dirty() {
+                    let ok = this
+                        .update(cx, |sidebar, cx| {
+                            sidebar.reload(cx);
+                            cx.emit(CollectionEvent::WorkspaceFilesChanged);
+                        })
+                        .is_ok();
+                    if !ok {
+                        break;
+                    }
+                } else if this.upgrade().is_none() {
                     break;
                 }
             }
