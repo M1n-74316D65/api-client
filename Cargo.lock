@@ -298,7 +298,6 @@ dependencies = [
  "gpui-kit",
  "notify",
  "tempfile",
- "tokio",
 ]
 
 [[package]]
