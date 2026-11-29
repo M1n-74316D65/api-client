@@ -1,0 +1,18 @@
+[package]
+name = "api-workspace"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+api-core = { path = "../api-core" }
+api-theme = { path = "../api-theme" }
+gpui-kit.workspace = true
+notify.workspace = true
+tokio = { version = "1", features = ["sync"] }
+
+[dev-dependencies]
+gpui-kit = { workspace = true, features = ["test-support"] }
+tempfile.workspace = true
