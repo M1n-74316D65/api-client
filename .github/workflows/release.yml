@@ -193,7 +193,7 @@ jobs:
         run: |
           cargo build --release -p api-client
           cargo deb -p api-client --no-build
-          cargo generate-rpm -p crates/api-client -o target/generate-rpm/
+          cargo generate-rpm -p crates/api-client
 
       - name: Build AppImage
         env:
