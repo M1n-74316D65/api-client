@@ -350,7 +350,9 @@ mod tests {
         // Discard restores initial content
         git.discard_file(Path::new("req.json")).unwrap();
         assert_eq!(
-            std::fs::read_to_string(&file_a).unwrap(),
+            std::fs::read_to_string(&file_a)
+                .unwrap()
+                .replace("\r\n", "\n"),
             "{\n  \"v\": 1\n}\n"
         );
 

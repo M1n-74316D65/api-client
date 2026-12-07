@@ -1,8 +1,10 @@
+#[cfg(target_os = "macos")]
 use api_client::actions::{
     CancelRequest, CloseTab, CloseWindow, CopyAsCurl, FocusUrl, FormatBody, ImportCurl, NewTab,
-    OpenCommandPalette, OpenFolder, OpenSettings, Quit, ResetZoom, SaveRequest, SendRequest,
-    ToggleSidebar, ToggleSplitLayout, ToggleTheme, ZoomIn, ZoomOut, bind_app_keys,
+    OpenCommandPalette, OpenFolder, OpenSettings, ResetZoom, SaveRequest, SendRequest,
+    ToggleSidebar, ToggleSplitLayout, ToggleTheme, ZoomIn, ZoomOut,
 };
+use api_client::actions::{Quit, bind_app_keys};
 use api_client::main_window_options;
 use api_client::services::AppServices;
 use api_client::shell::WorkspaceShell;

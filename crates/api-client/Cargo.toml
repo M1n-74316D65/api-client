@@ -29,12 +29,12 @@ assets = [
         "755",
     ],
     [
-        "build/linux/api-client.desktop",
+        "../../build/linux/api-client.desktop",
         "usr/share/applications/",
         "644",
     ],
     [
-        "assets/icon.png",
+        "../../assets/icon.png",
         "usr/share/icons/hicolor/512x512/apps/api-client.png",
         "644",
     ],
